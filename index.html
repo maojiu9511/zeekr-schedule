@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0a1b33">
+  <meta name="description" content="极氪每日直播排班监控：7X、8X、9X、猎装、009。">
+  <title>极氪排班表 · 实时监控</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230a1b33'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Arial,sans-serif' font-weight='700' font-size='34' fill='%23ffffff'%3EZ%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <main class="content">
+    <section class="hero" id="top">
+      <div class="hero-body">
+        <div class="hero-inner">
+          <div class="hero-eyebrow">LIVE SCHEDULE MONITOR · ZEEKR DAILY LIVE</div>
+          <h1>极氪日播间排班</h1>
+          <p class="hero-sub" id="hero-sub">7X · 8X · 9X · 猎装 · 009 · 企业微信排班表自动同步</p>
+          <div class="hero-actions">
+            <a class="btn-primary" href="#schedule">查看排班</a>
+            <button class="btn-glass" id="btn-refresh" type="button" title="立即读取最新排班">
+              <span class="refresh-ico" aria-hidden="true">↻</span>
+              <span id="btn-refresh-text">刷新数据</span>
+            </button>
+          </div>
+        </div>
+        <aside class="hero-remind" aria-label="最近排班提醒">
+          <div class="hero-remind-head">
+            <span class="hero-remind-title">最近排班提醒</span>
+            <span class="hero-remind-badge">实时状态</span>
+          </div>
+          <div class="hero-remind-list" id="remind-list">
+            <div class="remind-empty">正在读取排班…</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <div class="status-strip" aria-label="同步状态">
+      <span class="status-chip primary">
+        <i class="status-dot loading" id="sync-dot" aria-hidden="true"></i>
+        <span id="sync-state">正在连接数据源…</span>
+      </span>
+      <span class="status-chip" id="sync-interval">后台同步：每 5 分钟</span>
+      <span class="status-chip">监控范围：7X · 8X · 9X · 猎装 · 009</span>
+      <span class="status-chip">数据来源：企业微信文档</span>
+    </div>
+
+    <div class="cards-grid">
+      <section class="glass-card" id="schedule">
+        <header class="card-head">
+          <div class="card-title">
+            <h2>排班表</h2>
+            <p class="sub">
+              数据更新 <time id="updated-at">—</time>
+              <span class="sub-sep">·</span>
+              <span>页面每 60 秒自动检查</span>
+              <span class="stale-badge" id="stale-badge" hidden></span>
+            </p>
+          </div>
+          <div class="head-right">
+            <div class="week-nav" aria-label="按周查看">
+              <button class="week-btn" id="btn-prev-week" type="button" aria-label="上一周">‹ 上周</button>
+              <span class="week-label" id="week-label">—</span>
+              <button class="week-btn" id="btn-next-week" type="button" aria-label="下一周">下周 ›</button>
+              <button class="week-btn ghost" id="btn-this-week" type="button" hidden>回到本周</button>
+            </div>
+            <div class="sheet-bar" id="sheet-bar" role="tablist" aria-label="直播间"></div>
+            <div class="stats-wrap" id="stats-wrap"></div>
+          </div>
+        </header>
+        <div class="room-tables" id="room-tables" role="tabpanel">
+          <div class="empty-state-wrap">
+            <div class="empty-state"><b>正在读取排班表</b>请稍候…</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="note">
+      <span>深蓝为主播 · 赤陶为车型 · 圆点为未排班 · 待定为已排时间但信息未填完整</span>
+      <span class="tag">FROSTED 3D STYLE · SCHEDULE MONITOR</span>
+    </div>
+    <div class="note privacy-note">排班数据来自企业微信文档，仅供内部查看，请勿外传。</div>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;padding:24px;background:#0a1b33;color:#fff;font-size:14px;text-align:center;">
+      这个排班监控页需要启用 JavaScript 才能读取最新排班。
+    </div>
+  </noscript>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

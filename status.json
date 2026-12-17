@@ -1,0 +1,21 @@
+{
+  "source": "企业微信文档 · 【车型号】直播排班表",
+  "rooms": [
+    "7X",
+    "8X",
+    "9X",
+    "猎装",
+    "009"
+  ],
+  "counts": {
+    "7X": 220,
+    "8X": 251,
+    "9X": 393,
+    "猎装": 100,
+    "009": 5
+  },
+  "syncIntervalMinutes": 5,
+  "updatedAt": "2026-12-17 16:56",
+  "updatedAtIso": "2026-12-17T16:56:48+08:00",
+  "dataHash": "e74cd322aa84defd2067aaebf2f5a0491d3b3b0451d12946b360e48f1ecaaf0d"
+}
