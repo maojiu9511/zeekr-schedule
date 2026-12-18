@@ -267,6 +267,15 @@ button:focus-visible, a:focus-visible {
   white-space: nowrap;
 }
 .hero-remind-time.is-live { color: var(--green-deep); font-weight: 700; }
+.hero-remind-time.is-early { color: #0e7490; font-weight: 700; }
+.hero-remind-time.is-warning,
+.hero-remind-time.is-late { color: var(--amber); font-weight: 700; }
+.hero-remind-item.is-warning {
+  box-shadow: inset 3px 0 0 var(--amber), inset 0 1px 0 #fff, 0 2px 8px rgba(10, 27, 51, .08);
+}
+.hero-remind-item.is-late {
+  box-shadow: inset 3px 0 0 var(--amber), inset 0 1px 0 #fff, 0 2px 8px rgba(10, 27, 51, .08);
+}
 .remind-empty {
   padding: 20px 14px;
   border-radius: 16px;
@@ -407,6 +416,111 @@ button:focus-visible, a:focus-visible {
 .status-dot.error {
   background: var(--red);
   box-shadow: 0 0 0 3px rgba(182, 70, 59, .14);
+}
+
+/* ---------- 直播监看实际状态 ---------- */
+.live-status {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, .58);
+  background: linear-gradient(135deg, rgba(255, 255, 255, .58), rgba(255, 255, 255, .32));
+  box-shadow: 0 20px 44px rgba(20, 30, 50, .1), inset 0 1px 0 #fff;
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+}
+.live-status[hidden] { display: none; }
+.live-status-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.live-status-title-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.live-status-kicker {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #0a1b33;
+  color: var(--peach);
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.live-status-title {
+  color: #0a1b33;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .02em;
+}
+.live-status-badge {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(26, 154, 112, .12);
+  color: var(--green-deep);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.live-status-badge.stale {
+  background: rgba(169, 104, 27, .13);
+  color: var(--amber);
+}
+.live-status-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.live-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 122px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, .68);
+  background: rgba(255, 255, 255, .6);
+  box-shadow: 0 6px 16px rgba(20, 30, 50, .05), inset 0 1px 0 #fff;
+}
+.live-chip-room {
+  color: #1e3a5f;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .03em;
+}
+.live-chip-state {
+  color: var(--green-deep);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.live-chip.early .live-chip-state { color: #0e7490; }
+.live-chip.late .live-chip-state,
+.live-chip.waiting .live-chip-state,
+.live-chip.warning .live-chip-state { color: var(--amber); }
+.live-chip.offline .live-chip-state,
+.live-chip.unmonitored .live-chip-state { color: var(--text-muted); }
+.live-chip.error .live-chip-state { color: var(--red); }
+.live-chip.unmonitored { opacity: .58; }
+.live-chip.stale { opacity: .68; }
+.live-status-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  color: var(--text-faint);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 /* ---------- 排班卡片 ---------- */

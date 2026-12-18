@@ -17,7 +17,7 @@
         <div class="hero-inner">
           <div class="hero-eyebrow">LIVE SCHEDULE MONITOR · ZEEKR DAILY LIVE</div>
           <h1>极氪日播间排班</h1>
-          <p class="hero-sub" id="hero-sub">7X · 8X · 9X · 猎装 · 009 · 企业微信排班表自动同步</p>
+          <p class="hero-sub" id="hero-sub">7X · 8X · 9X · 猎装 · 009 · 企业微信排班表自动同步 · 直播监看联动</p>
           <div class="hero-actions">
             <a class="btn-primary" href="#schedule">查看排班</a>
             <button class="btn-glass" id="btn-refresh" type="button" title="立即读取最新排班">
@@ -55,6 +55,21 @@
       <span class="status-chip">监控范围：7X · 8X · 9X · 猎装 · 009</span>
       <span class="status-chip">数据来源：企业微信文档</span>
     </div>
+
+    <section class="live-status" id="live-status" hidden aria-label="直播监看实际开播状态">
+      <div class="live-status-head">
+        <div class="live-status-title-wrap">
+          <span class="live-status-kicker">LIVE MONITOR</span>
+          <span class="live-status-title">直播监看 · 实际开播状态</span>
+        </div>
+        <span class="live-status-badge" id="live-status-badge">等待监看数据</span>
+      </div>
+      <div class="live-status-list" id="live-status-list"></div>
+      <div class="live-status-foot">
+        <span id="live-status-updated">状态更新时间 —</span>
+        <span>猎装 = 007GT · 009 暂未接入直播监看 · 状态随排班同步发布</span>
+      </div>
+    </section>
 
     <div class="cards-grid">
       <section class="glass-card" id="schedule">

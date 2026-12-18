@@ -16,12 +16,14 @@
   var WEEKDAYS = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
   var FETCH_INTERVAL_MS = 60000;
   var STALE_HOURS = 48;
+  var LIVE_STALE_MINUTES = 20;
   var STORAGE_ROOM_KEY = "zeekr_schedule_monitor_room";
 
   var state = {
     schedule: null,
     status: null,
     overrides: [],
+    live: null,
     room: "7X",
     weekStart: null,
     today: "",
@@ -122,6 +124,74 @@
   function sessionInfo(roomId, date, slot) {
     var day = roomDay(roomId, date);
     return day && day[slot] && typeof day[slot] === "object" ? day[slot] : null;
+  }
+
+  function stampText(value) {
+    var d = new Date(value || "");
+    if (isNaN(d.getTime())) return "";
+    return pad2(d.getMonth() + 1) + "/" + pad2(d.getDate()) + " " +
+      pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds());
+  }
+
+  function liveFresh() {
+    if (!state.live) return false;
+    var t = Date.parse(state.live.updatedAt || "");
+    if (isNaN(t)) return false;
+    return (Date.now() - t) <= LIVE_STALE_MINUTES * 60000;
+  }
+
+  function liveEntryFor(roomId) {
+    if (!state.live || !state.live.rooms) return null;
+    return state.live.rooms[roomId] || null;
+  }
+
+  function liveRoomEntry(roomId) {
+    return liveFresh() ? liveEntryFor(roomId) : null;
+  }
+
+  function liveStateText(stateName) {
+    switch (stateName) {
+      case "Live": return "直播中";
+      case "Offline": return "未开播";
+      case "Stalled": return "画面卡住";
+      case "Verify": return "需验证";
+      case "Login": return "需登录";
+      case "Conflict": return "需继续";
+      case "Error": return "页面异常";
+      case "Loading": return "检测中";
+      case "Unknown": return "检测中";
+      case "Unconfigured": return "未设置";
+      default: return "未开播";
+    }
+  }
+
+  function liveStateClass(stateName) {
+    if (stateName === "Verify" || stateName === "Login" || stateName === "Conflict") return "warning";
+    if (stateName === "Error" || stateName === "Stalled") return "error";
+    if (stateName === "Loading" || stateName === "Unknown") return "waiting";
+    return "offline";
+  }
+
+  function liveStatusFromEntry(entry) {
+    if (!entry) return null;
+    var sched = entry.schedule;
+    var deviation = sched && sched.deviation ? sched.deviation : "";
+    var label = sched && sched.label ? sched.label : "";
+    if (entry.isLive === true) {
+      if ((deviation === "early" || deviation === "late") && label) {
+        return { text: label, cls: deviation, live: true };
+      }
+      return { text: "直播中", cls: "live", live: true };
+    }
+    if (deviation === "late" && label) return { text: label, cls: "late", live: false };
+    if (deviation === "waiting") return { text: "待开播", cls: "waiting", live: false };
+    return { text: liveStateText(entry.state), cls: liveStateClass(entry.state), live: false };
+  }
+
+  function liveChip(roomLabel, statusText, cls, title) {
+    return '<span class="live-chip ' + esc(cls) + '" title="' + esc(title) + '">' +
+      '<span class="live-chip-room">' + esc(roomLabel) + "</span>" +
+      '<span class="live-chip-state">' + esc(statusText) + "</span></span>";
   }
 
   function overrideRecords() {
@@ -298,6 +368,43 @@
     el.overrideBanner.hidden = false;
   }
 
+  function renderLiveStatus() {
+    if (!el.liveStatus) return;
+    if (!state.live || !state.live.rooms) {
+      el.liveStatus.hidden = true;
+      return;
+    }
+    var fresh = liveFresh();
+    el.liveStatus.hidden = false;
+    if (el.liveStatusBadge) {
+      el.liveStatusBadge.textContent = fresh ? "监看已接入" : "监看状态已过期";
+      el.liveStatusBadge.classList.toggle("stale", !fresh);
+    }
+    if (el.liveStatusUpdated) {
+      el.liveStatusUpdated.textContent = "状态更新 " +
+        (stampText(state.live.updatedAt) || "—") +
+        (fresh ? "" : " · 请检查直播监看和同步任务");
+    }
+    var rooms = state.live.rooms || {};
+    var html = ROOMS.map(function (room) {
+      if (room.id === "009") {
+        return liveChip(room.label, "未接入监看", "unmonitored", room.name + " · 未接入直播监看");
+      }
+      var entry = rooms[room.id];
+      if (!entry) return liveChip(room.label, "暂无数据", "offline", room.name + " · 暂无直播监看状态");
+      var status = liveStatusFromEntry(entry);
+      var title = room.name + " · " + status.text;
+      var sched = entry.schedule;
+      if (sched && sched.start) {
+        title += " · " + (sched.slot || "") + " " + sched.start + "–" + sched.end;
+      }
+      if (entry.checkedAt) title += " · 检测于 " + stampText(entry.checkedAt);
+      var cls = status.cls + (fresh ? "" : " stale");
+      return liveChip(room.label, status.text, cls, title);
+    }).join("");
+    el.liveStatusList.innerHTML = html;
+  }
+
   function renderReminder() {
     if (!el.remindList) return;
     if (!state.schedule) {
@@ -309,32 +416,71 @@
     var html = ROOMS.map(function (room) {
       var live = findLive(room.id, now);
       var next = live ? null : findNext(room.id, now);
+      var liveEntry = liveRoomEntry(room.id);
       var title = room.name;
       if (live) {
+        var status = null;
+        if (liveEntry) {
+          var sched = liveEntry.schedule;
+          var matches = !sched || (sched.date === state.today && sched.slot === live.slot);
+          if (matches) {
+            status = liveStatusFromEntry(liveEntry);
+          } else {
+            status = {
+              text: liveEntry.isLive === true ? "直播中" : liveStateText(liveEntry.state),
+              cls: liveEntry.isLive === true ? "live" : liveStateClass(liveEntry.state),
+              live: liveEntry.isLive === true
+            };
+          }
+        }
+        var itemClass = "hero-remind-item";
+        var timeClass = "hero-remind-time";
+        if (status && status.cls === "late") {
+          itemClass += " is-late";
+          timeClass += " is-late";
+        } else if (status && status.cls === "early") {
+          itemClass += " is-live";
+          timeClass += " is-early";
+        } else if (!status || status.live) {
+          itemClass += " is-live";
+          timeClass += " is-live";
+        } else {
+          itemClass += " is-warning";
+          timeClass += " is-warning";
+        }
+        var liveText = status && status.text ? status.text : "直播中";
         title += " · " + live.slot + " " + live.info.time +
-          " · " + (live.info.anchor || "主播待定") + " · 直播中";
-        return '<div class="hero-remind-item is-live" title="' + esc(title) + '">' +
+          " · " + (live.info.anchor || "主播待定") + " · " + liveText;
+        return '<div class="' + itemClass + '" title="' + esc(title) + '">' +
           '<span class="hero-remind-room">' + esc(room.label) + "</span>" +
           '<div class="hero-remind-info">' +
             '<span class="hero-remind-slot">' + esc(live.slot + " " + startTimeText(live.info)) + "</span>" +
             '<span class="hero-remind-name' + (live.info.anchor ? "" : " off") + '">' +
               esc(live.info.anchor || "待定") + "</span>" +
           "</div>" +
-          '<span class="hero-remind-time is-live">直播中</span>' +
+          '<span class="' + timeClass + '">' + esc(liveText) + "</span>" +
           "</div>";
       }
       if (next) {
+        var early = liveEntry && liveEntry.isLive === true && liveEntry.schedule &&
+          liveEntry.schedule.date === next.date && liveEntry.schedule.slot === next.slot &&
+          liveEntry.schedule.deviation === "early";
+        var earlyLabel = early ? (liveEntry.schedule.label || "提前开播") : "";
+        var nextItemClass = early ? "hero-remind-item is-live" : "hero-remind-item";
+        var nextTimeClass = early ? "hero-remind-time is-early" : "hero-remind-time";
+        var nextTimeText = early ? earlyLabel : countdownText(next.date, next.start);
         title += " · " + next.date + " " + next.slot + " " + next.info.time +
           " · " + (next.info.anchor || "主播待定");
+        if (early) title += " · " + earlyLabel;
         var label = next.date === state.today ? "" : fmtShort(next.date) + " ";
-        return '<div class="hero-remind-item" title="' + esc(title) + '">' +
+        return '<div class="' + nextItemClass + '" title="' + esc(title) + '">' +
           '<span class="hero-remind-room">' + esc(room.label) + "</span>" +
           '<div class="hero-remind-info">' +
             '<span class="hero-remind-slot">' + esc(label + next.slot + " " + startTimeText(next.info)) + "</span>" +
             '<span class="hero-remind-name' + (next.info.anchor ? "" : " off") + '">' +
               esc(next.info.anchor || "待定") + "</span>" +
           "</div>" +
-          '<span class="hero-remind-time">' + esc(countdownText(next.date, next.start)) + "</span>" +
+          '<span class="' + nextTimeClass + '">' + esc(nextTimeText) + "</span>" +
           "</div>";
       }
       return '<div class="hero-remind-item" title="' + esc(title + " · 暂无排班") + '">' +
@@ -579,6 +725,7 @@
     renderTabs();
     renderFreshness();
     renderOverrideBanner();
+    renderLiveStatus();
     renderReminder();
     renderSchedule();
     renderSyncState();
@@ -628,19 +775,23 @@
     return Promise.all([
       fetchJSON("schedule.json"),
       fetchJSON("status.json").catch(function () { return null; }),
-      fetchJSON("overrides.json").catch(function () { return null; })
+      fetchJSON("overrides.json").catch(function () { return null; }),
+      fetchJSON("live_status.json").catch(function () { return null; })
     ]).then(function (results) {
       var schedule = results[0];
       var status = results[1];
       var overridesData = results[2];
+      var liveData = results[3];
       var overrides = overridesData && Array.isArray(overridesData.overrides)
         ? overridesData.overrides
         : [];
       if (!validateSchedule(schedule)) throw new Error("schedule.json 格式不正确");
       var scheduleSignature = JSON.stringify(schedule);
       var overrideSignature = JSON.stringify(overrides);
+      if (liveData && typeof liveData === "object") state.live = liveData;
+      var liveSignature = JSON.stringify(state.live || null);
       var fullSignature = scheduleSignature + "|" +
-        JSON.stringify(status || state.status || null) + "|" + overrideSignature;
+        JSON.stringify(status || state.status || null) + "|" + overrideSignature + "|" + liveSignature;
       var changed = fullSignature !== oldSignature;
       var dataChanged = scheduleSignature !== oldDataSignature;
 
@@ -657,6 +808,7 @@
       else {
         renderSyncState();
         renderFreshness();
+        renderLiveStatus();
         renderReminder();
       }
       if (manual) {
@@ -753,7 +905,10 @@
         renderFreshness();
       }
     }
-    if (state.loaded) renderReminder();
+    if (state.loaded) {
+      renderLiveStatus();
+      renderReminder();
+    }
   }
 
   function boot() {
@@ -765,6 +920,10 @@
       overrideBanner: byId("override-banner"),
       overrideCount: byId("override-count"),
       overrideList: byId("override-list"),
+      liveStatus: byId("live-status"),
+      liveStatusBadge: byId("live-status-badge"),
+      liveStatusList: byId("live-status-list"),
+      liveStatusUpdated: byId("live-status-updated"),
       syncDot: byId("sync-dot"),
       syncState: byId("sync-state"),
       syncInterval: byId("sync-interval"),
