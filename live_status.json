@@ -1,0 +1,71 @@
+{
+    "updatedAt":  "2026-12-18T18:31:55+08:00",
+    "source":  "ZeekrLiveMonitor",
+    "schedule":  {
+                     "date":  "2026-12-18",
+                     "error":  "",
+                     "source":  "test"
+                 },
+    "rooms":  {
+                  "7X":  {
+                             "monitorKey":  "7X",
+                             "state":  "Live",
+                             "isLive":  true,
+                             "liveSince":  "2026-12-18T18:28:55+08:00",
+                             "liveSinceKnown":  true,
+                             "checkedAt":  "2026-12-18T18:31:55+08:00",
+                             "reason":  "",
+                             "schedule":  {
+                                              "date":  "2026-12-18",
+                                              "slot":  "第6场",
+                                              "start":  "20:00",
+                                              "end":  "22:00",
+                                              "anchor":  "费紫阳",
+                                              "phase":  "upcoming",
+                                              "deviation":  "early",
+                                              "minutes":  12,
+                                              "label":  "提前开播 12 分钟"
+                                          }
+                         },
+                  "8X":  {
+                             "monitorKey":  "8X",
+                             "state":  "Offline",
+                             "isLive":  false,
+                             "liveSince":  "",
+                             "liveSinceKnown":  false,
+                             "checkedAt":  "2026-12-18T18:31:55+08:00",
+                             "reason":  "",
+                             "schedule":  {
+                                              "date":  "2026-12-18",
+                                              "slot":  "第3场",
+                                              "start":  "14:00",
+                                              "end":  "16:00",
+                                              "anchor":  "测试",
+                                              "phase":  "active",
+                                              "deviation":  "late",
+                                              "minutes":  6,
+                                              "label":  "延迟开播 6 分钟"
+                                          }
+                         },
+                  "9X":  {
+                             "monitorKey":  "9X",
+                             "state":  "Live",
+                             "isLive":  true,
+                             "liveSince":  "2026-12-18T18:11:55+08:00",
+                             "liveSinceKnown":  true,
+                             "checkedAt":  "2026-12-18T18:31:55+08:00",
+                             "reason":  "",
+                             "schedule":  null
+                         },
+                  "猎装":  {
+                             "monitorKey":  "007GT",
+                             "state":  "Offline",
+                             "isLive":  false,
+                             "liveSince":  "",
+                             "liveSinceKnown":  false,
+                             "checkedAt":  "2026-12-18T18:31:55+08:00",
+                             "reason":  "",
+                             "schedule":  null
+                         }
+              }
+}
