@@ -21,6 +21,7 @@
   var state = {
     schedule: null,
     status: null,
+    overrides: [],
     room: "7X",
     weekStart: null,
     today: "",
@@ -123,6 +124,46 @@
     return day && day[slot] && typeof day[slot] === "object" ? day[slot] : null;
   }
 
+  function overrideRecords() {
+    return Array.isArray(state.overrides) ? state.overrides : [];
+  }
+  function overrideKey(roomId, date, slot) {
+    return roomId + "|" + date + "|" + slot;
+  }
+  function buildOverrideMap() {
+    var map = {};
+    overrideRecords().forEach(function (rec) {
+      if (!rec || !rec.room || !rec.date || !rec.slot) return;
+      map[overrideKey(rec.room, rec.date, rec.slot)] = rec;
+    });
+    return map;
+  }
+  function hasOverrideField(rec, field) {
+    if (!rec || rec.canceled) return false;
+    if (Array.isArray(rec.changed) && rec.changed.indexOf(field) !== -1) return true;
+    var orig = rec.original || {};
+    var upd = rec.updated || {};
+    return !!orig[field] && !!upd[field] && orig[field] !== upd[field];
+  }
+  function overrideCellTitle(rec, field, normalTitle) {
+    if (!rec) return normalTitle;
+    var orig = rec.original || {};
+    var parts = [];
+    if (rec.canceled) {
+      parts.push("临时停播");
+      if (orig.time) parts.push("原定 " + orig.time);
+      if (orig.anchor) parts.push("原主播 " + orig.anchor);
+    } else if (hasOverrideField(rec, field)) {
+      parts.push("临时调整");
+      if (field === "time" && orig.time) parts.push("原时间 " + orig.time);
+      if (field === "anchor" && orig.anchor) parts.push("原主播 " + orig.anchor);
+    } else {
+      return normalTitle;
+    }
+    if (rec.reason) parts.push("原因：" + rec.reason);
+    return parts.join(" · ");
+  }
+
   function findLive(roomId, now) {
     var day = roomDay(roomId, state.today);
     if (!day) return null;
@@ -203,6 +244,58 @@
     var activeIndex = 0;
     for (var i = 0; i < ROOMS.length; i++) if (ROOMS[i].id === state.room) activeIndex = i;
     if (el.roomTables) el.roomTables.setAttribute("aria-labelledby", "room-tab-" + activeIndex);
+  }
+
+  function renderOverrideBanner() {
+    if (!el.overrideBanner || !el.overrideList) return;
+    var records = overrideRecords().filter(function (rec) {
+      return !!(rec && rec.room && rec.date && rec.slot);
+    }).slice();
+    if (!records.length) {
+      el.overrideBanner.hidden = true;
+      el.overrideList.innerHTML = "";
+      if (el.overrideCount) el.overrideCount.textContent = "";
+      return;
+    }
+    var roomOrder = {};
+    ROOMS.forEach(function (room, index) { roomOrder[room.id] = index; });
+    function slotIndex(slot) {
+      var m = String(slot || "").match(/\d+/);
+      return m ? +m[0] : 0;
+    }
+    records.sort(function (a, b) {
+      if (a.date !== b.date) return String(a.date).localeCompare(String(b.date));
+      var ao = Object.prototype.hasOwnProperty.call(roomOrder, a.room) ? roomOrder[a.room] : 999;
+      var bo = Object.prototype.hasOwnProperty.call(roomOrder, b.room) ? roomOrder[b.room] : 999;
+      if (ao !== bo) return ao - bo;
+      return slotIndex(a.slot) - slotIndex(b.slot);
+    });
+    var html = records.map(function (rec) {
+      var room = ROOM_BY_ID[rec.room] || { label: rec.room };
+      var orig = rec.original || {};
+      var upd = rec.updated || {};
+      var changes = [];
+      if (rec.canceled) {
+        changes.push("临时停播 · 原定 " + (orig.time || "待定"));
+      } else {
+        if (hasOverrideField(rec, "time")) {
+          changes.push((orig.time || "待定") + " → " + (upd.time || "待定"));
+        }
+        if (hasOverrideField(rec, "anchor")) {
+          changes.push("主播 " + (orig.anchor || "待定") + " → " + (upd.anchor || "待定"));
+        }
+        if (!changes.length) changes.push("临时调整");
+      }
+      return '<span class="override-item">' +
+        '<span class="override-room">' + esc(room.label) + "</span>" +
+        '<span class="override-when">' + esc(fmtShort(rec.date) + " " + rec.slot) + "</span>" +
+        '<span class="override-change">' + esc(changes.join(" · ")) + "</span>" +
+        (rec.reason ? '<span class="override-reason">原因：' + esc(rec.reason) + "</span>" : "") +
+        "</span>";
+    }).join("");
+    if (el.overrideCount) el.overrideCount.textContent = records.length + " 项";
+    el.overrideList.innerHTML = html;
+    el.overrideBanner.hidden = false;
   }
 
   function renderReminder() {
@@ -291,6 +384,7 @@
   function buildRoomTable(roomId) {
     var data = (state.schedule && state.schedule[roomId]) || {};
     var dates = weekDates();
+    var omap = buildOverrideMap();
     var header = dates.map(function (d) {
       var today = d === state.today;
       return '<th scope="col" class="date-col' + (today ? " today" : "") + '" data-date="' + d + '">' +
@@ -307,11 +401,24 @@
         var cells = dates.map(function (d) {
           var day = data[d];
           var entry = day && day[slot];
-          var value = entry ? entry[key] : "";
+          var rec = omap[overrideKey(roomId, d, slot)] || null;
+          var original = rec && rec.original ? rec.original : null;
+          var canceled = !!(rec && rec.canceled);
+          var temporary = !!(rec && !canceled && hasOverrideField(rec, key));
+          var value = canceled && original ? original[key] : (entry ? entry[key] : "");
           var cellClass = "cell";
           var content;
           var titleText;
-          if (!entry) {
+          if (canceled) {
+            if (key === "time") {
+              cellClass += " time canceled";
+              content = "临时停播";
+            } else {
+              cellClass += " canceled-meta";
+              content = value ? esc(value) : "—";
+            }
+            titleText = overrideCellTitle(rec, key, "未排班");
+          } else if (!entry) {
             cellClass += " empty";
             content = '<span class="dot">·</span>';
             titleText = "未排班";
@@ -319,15 +426,18 @@
             cellClass += " time";
             content = value ? esc(value) : "待定";
             if (!value) cellClass += " pending";
-            titleText = value || "待定";
+            if (temporary) cellClass += " temp";
+            titleText = overrideCellTitle(rec, key, value || "待定");
           } else if (value) {
             cellClass += " " + key;
+            if (temporary) cellClass += " temp";
             content = esc(value);
-            titleText = value;
+            titleText = overrideCellTitle(rec, key, value);
           } else {
             cellClass += " pending";
+            if (temporary) cellClass += " temp";
             content = "待定";
-            titleText = "待定";
+            titleText = overrideCellTitle(rec, key, "待定");
           }
           return '<td class="' + cellClass + '" data-date="' + d + '" title="' +
             esc(titleText) + '">' + content + "</td>";
@@ -410,7 +520,7 @@
     var status = state.status;
     if (status && status.updatedAt) {
       el.updatedAt.textContent = status.updatedAt;
-      el.updatedAt.title = "后台每 5 分钟读取企业微信排班表；只有排班内容有变化时，这个时间才会更新。";
+      el.updatedAt.title = "后台每 5 分钟读取企业微信排班表；排班或临时调整有变化时，这个时间会更新。";
     } else {
       el.updatedAt.textContent = "—";
       el.updatedAt.removeAttribute("title");
@@ -468,6 +578,7 @@
     if (!state.loaded) return;
     renderTabs();
     renderFreshness();
+    renderOverrideBanner();
     renderReminder();
     renderSchedule();
     renderSyncState();
@@ -516,17 +627,25 @@
 
     return Promise.all([
       fetchJSON("schedule.json"),
-      fetchJSON("status.json").catch(function () { return null; })
+      fetchJSON("status.json").catch(function () { return null; }),
+      fetchJSON("overrides.json").catch(function () { return null; })
     ]).then(function (results) {
       var schedule = results[0];
       var status = results[1];
+      var overridesData = results[2];
+      var overrides = overridesData && Array.isArray(overridesData.overrides)
+        ? overridesData.overrides
+        : [];
       if (!validateSchedule(schedule)) throw new Error("schedule.json 格式不正确");
       var scheduleSignature = JSON.stringify(schedule);
-      var fullSignature = scheduleSignature + "|" + JSON.stringify(status || state.status || null);
+      var overrideSignature = JSON.stringify(overrides);
+      var fullSignature = scheduleSignature + "|" +
+        JSON.stringify(status || state.status || null) + "|" + overrideSignature;
       var changed = fullSignature !== oldSignature;
       var dataChanged = scheduleSignature !== oldDataSignature;
 
       state.schedule = schedule;
+      state.overrides = overrides;
       if (status && typeof status === "object") state.status = status;
       state.loaded = true;
       state.fetchError = false;
@@ -643,6 +762,9 @@
       btnRefresh: byId("btn-refresh"),
       btnRefreshText: byId("btn-refresh-text"),
       remindList: byId("remind-list"),
+      overrideBanner: byId("override-banner"),
+      overrideCount: byId("override-count"),
+      overrideList: byId("override-list"),
       syncDot: byId("sync-dot"),
       syncState: byId("sync-state"),
       syncInterval: byId("sync-interval"),
