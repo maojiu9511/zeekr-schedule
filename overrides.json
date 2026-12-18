@@ -1,4 +1,28 @@
 {
   "version": 1,
-  "overrides": []
+  "overrides": [
+    {
+      "room": "9X",
+      "date": "2026-12-18",
+      "slot": "第2场",
+      "original": {
+        "time": "12:00-14:00",
+        "car": "9x/009",
+        "anchor": "周哲"
+      },
+      "updated": {
+        "time": "13:00-15:00",
+        "car": "9x/009",
+        "anchor": "周哲"
+      },
+      "changed": [
+        "time"
+      ],
+      "canceled": false,
+      "reason": "临时调整测试",
+      "createdAt": "2026-12-18T10:28:01+08:00",
+      "updatedAt": "2026-12-18T10:28:01+08:00",
+      "expiresAt": "2026-12-18T15:00:00+08:00"
+    }
+  ]
 }

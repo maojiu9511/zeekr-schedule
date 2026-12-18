@@ -14,9 +14,9 @@
     "猎装": 100,
     "009": 5
   },
-  "overrideCount": 0,
+  "overrideCount": 1,
   "syncIntervalMinutes": 5,
-  "updatedAt": "2026-12-18 10:15",
-  "updatedAtIso": "2026-12-18T10:15:39+08:00",
-  "dataHash": "7c81e5466a780feb6a58a87623cb4c4547a232a4f46e7ce307a476a2cb3c944b"
+  "updatedAt": "2026-12-18 10:28",
+  "updatedAtIso": "2026-12-18T10:28:01+08:00",
+  "dataHash": "a0697edbe600c6de6a1ea9860b1ebe570b2fc54003ef8d33686fd1b6c85d8307"
 }
