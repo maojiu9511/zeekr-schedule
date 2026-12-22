@@ -11,12 +11,12 @@
     "7X": 218,
     "8X": 247,
     "9X": 391,
-    "猎装": 100,
+    "猎装": 99,
     "009": 5
   },
   "overrideCount": 0,
   "syncIntervalMinutes": 5,
-  "updatedAt": "2026-12-21 21:44",
-  "updatedAtIso": "2026-12-21T21:44:06+08:00",
-  "dataHash": "bfa81a70c74478c80d6806be869959cb1e4da07800c8600171c2821fc6b576de"
+  "updatedAt": "2026-12-22 13:19",
+  "updatedAtIso": "2026-12-22T13:19:13+08:00",
+  "dataHash": "eff60a1cc583dc937b7b63684ce8cddef68d9cde7a702491281e7acce307af05"
 }
