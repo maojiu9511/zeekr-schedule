@@ -387,9 +387,6 @@
     }
     var rooms = state.live.rooms || {};
     var html = ROOMS.map(function (room) {
-      if (room.id === "009") {
-        return liveChip(room.label, "未接入监看", "unmonitored", room.name + " · 未接入直播监看");
-      }
       var entry = rooms[room.id];
       if (!entry) return liveChip(room.label, "暂无数据", "offline", room.name + " · 暂无直播监看状态");
       var status = liveStatusFromEntry(entry);
