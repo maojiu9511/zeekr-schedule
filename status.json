@@ -9,14 +9,14 @@
   ],
   "counts": {
     "7X": 243,
-    "8X": 267,
+    "8X": 266,
     "9X": 427,
     "猎装": 120,
     "009": 16
   },
   "overrideCount": 0,
   "syncIntervalMinutes": 5,
-  "updatedAt": "2026-12-30 15:44",
-  "updatedAtIso": "2026-12-30T15:44:54+08:00",
-  "dataHash": "8be2404d1fcc6a047b5dc00593cf756388a8e7b3ec9c96864bc0d7af15a055b8"
+  "updatedAt": "2026-12-30 16:39",
+  "updatedAtIso": "2026-12-30T16:39:07+08:00",
+  "dataHash": "d3535e5eac0d7d49d354bea8402e46fe64be943d8cc56a420d50f1923425e93e"
 }
